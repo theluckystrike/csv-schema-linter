@@ -79,6 +79,27 @@ describe('Pro gates', () => {
  });
  it('loads valid rules and drops malformed saved data', () => {
   expect(normalizeSettings(null).ruleSets).toEqual({});
-  expect(normalizeSettings({ ruleSets: { Bad: '{}', Good: '{"columns":{}}', Other: 1 } }).ruleSets).toEqual({ Good: '{"columns":{}}' });
+  expect(normalizeSettings({ ruleSets: { Bad: '{}', ' Good ': '{"columns":{}}', Other: 1 } }).ruleSets).toEqual({ Good: '{"columns":{}}' });
+ });
+ it('accepts Windows backslashes and whitespace in CSV paths', async () => {
+  const { owner, app } = plugin();
+  await app.vault.createFolder('sub');
+  await app.vault.create('sub/items.csv', 'id\n1');
+  await app.vault.create('sub/items.csv.schema.json', '\uFEFF{"columns":{"id":{"type":"number"}}}');
+  await owner.runCheck(' sub\\items.csv ');
+  expect(owner.latest).toHaveLength(1);
+  expect(owner.latest[0]?.result.total).toBe(0);
+ });
+ it('clears cached results, message, and Pro state on unload', async () => {
+  pro();
+  const { owner } = plugin();
+  await owner.runCheck('data.csv');
+  owner.message = 'old warning';
+  owner.pro = { isPro: () => true } as never;
+  owner.onunload();
+  expect(owner.latest).toEqual([]);
+  expect(owner.message).toBe('');
+  expect(owner.pro).toBeNull();
+  expect(isPro()).toBe(false);
  });
 });

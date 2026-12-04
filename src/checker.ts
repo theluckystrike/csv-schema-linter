@@ -20,12 +20,13 @@ function object(value: unknown): value is Record<string, unknown> {
  return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 export function checkSize(text: string, label: string): void {
+ if (typeof text !== 'string') throw new Error(`${label} must be text.`);
  if (new TextEncoder().encode(text).length > MAX_BYTES) throw new Error(`${label} exceeds the 5 MiB limit.`);
 }
 export function parseSchema(text: string): Schema {
  checkSize(text, 'Rule file');
  let raw: unknown;
- try { raw = JSON.parse(text) as unknown; } catch { throw new Error('Rule file is not valid JSON.'); }
+ try { raw = JSON.parse(text.replace(/^\uFEFF/, '')) as unknown; } catch { throw new Error('Rule file is not valid JSON.'); }
  if (!object(raw) || !object(raw.columns) || Object.keys(raw).some(k => k !== 'columns')) throw new Error('Rule file must contain a columns object.');
  const columns: Record<string, Rule> = Object.create(null) as Record<string, Rule>;
  for (const [name, value] of Object.entries(raw.columns)) {
@@ -105,10 +106,11 @@ export function previewFixes(csv: string, schemaText: string): Preview {
  return { csv: fixed, changes, total, result: check(fixed, schemaText) };
 }
 export function count(n: number, word: string): string {
- return `${n} ${word}${n === 1 ? '' : 's'}`;
+ const safe = Number.isFinite(n) ? Math.max(0, Math.trunc(n)) : 0;
+ return `${safe} ${word}${safe === 1 ? '' : 's'}`;
 }
 function escapeCell(text: string): string {
- return text.replace(/[\r\n]/g, ' ').replace(/([\\`*_[\]])/g, '\\$1').replace(/[&<>|#$%=~^]/g, c => `&#${c.charCodeAt(0)};`);
+ return (text ?? '').replace(/[\r\n]/g, ' ').replace(/([\\`*_[\]])/g, '\\$1').replace(/[&<>|#$%=~^]/g, c => `&#${c.charCodeAt(0)};`);
 }
 export function markdownReport(path: string, result: Result): string {
  return `# CSV rule report\n\nSource: ${escapeCell(path)}\n\n${count(result.rows.length, 'data record')}. ${count(result.total, 'error')}. ${count(result.errors.length, 'error')} shown.\n\n| Logical row | Column | Failed rule | Value |\n| --- | --- | --- | --- |\n` + result.errors.map(e => `| ${e.row} | ${escapeCell(e.column)} | ${escapeCell(e.rule)} | ${escapeCell(e.value)} |`).join('\n') + '\n';

@@ -30,7 +30,12 @@ export default class CsvSchemaLinterPlugin extends Plugin {
   this.addCommand({ id: 'batch-check', name: 'Check CSV files with a saved rule set (pro)', callback: () => { if (this.requirePro()) new BatchModal(this).open(); } });
   this.app.workspace.onLayoutReady(() => { void pro.refresh(); this.registerInterval(window.setInterval(() => void pro.refresh(), 6 * 60 * 60 * 1000)); });
  }
- onunload(): void { resetPro(); }
+ onunload(): void {
+  this.latest = [];
+  this.message = '';
+  this.pro = null;
+  resetPro();
+ }
  async safe(fn: () => unknown): Promise<void> {
   try { await fn(); } catch (error) { this.message = error instanceof Error ? error.message : String(error); new Notice(this.message); this.redraw(); }
  }
@@ -39,7 +44,8 @@ export default class CsvSchemaLinterPlugin extends Plugin {
   proNotice('This feature needs pro. Free CSV checks and reports remain available.'); return false;
  }
  private file(path: string): TFile {
-  const file = this.app.vault.getFileByPath(normalizePath(path));
+  const normalized = normalizePath((path ?? '').trim().replace(/\\/g, '/'));
+  const file = this.app.vault.getFileByPath(normalized);
   if (!file) throw new Error(`File not found: ${path}`);
   if (file.stat.size > MAX_BYTES) throw new Error(`${path} exceeds the 5 MiB limit.`);
   return file;
@@ -58,11 +64,12 @@ export default class CsvSchemaLinterPlugin extends Plugin {
  }
  async runBatch(paths: string[], name: string): Promise<void> {
   if (!this.requirePro()) return;
-  if (!paths.length || paths.length > 20) throw new Error('Choose 1 to 20 CSV files.');
-  const schema = this.settings.ruleSets[name];
+  const uniquePaths = Array.isArray(paths) ? [...new Set(paths.map(p => (p ?? '').trim()).filter(Boolean))] : [];
+  if (!uniquePaths.length || uniquePaths.length > 20) throw new Error('Choose 1 to 20 CSV files.');
+  const schema = this.settings.ruleSets[(name ?? '').trim()];
   if (!schema) throw new Error('Choose a saved rule set.');
   const results: CheckedFile[] = [];
-  for (const path of paths) results.push(await this.readCheck(path, schema));
+  for (const path of uniquePaths) results.push(await this.readCheck(path, schema));
   if (!this.requirePro()) return;
   this.latest = results; this.message = ''; await this.showResults();
  }

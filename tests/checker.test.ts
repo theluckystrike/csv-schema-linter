@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { check, markdownReport, MAX_BYTES, parseSchema, previewFixes } from '../src/checker';
+import { check, count, markdownReport, MAX_BYTES, parseSchema, previewFixes } from '../src/checker';
 const rules = (columns: unknown) => JSON.stringify({ columns });
 describe('bounds and malformed rules', () => {
  it('rejects UTF-8 input above 5 MiB and accepts the exact boundary', () => {
@@ -29,4 +29,19 @@ describe('fix preview', () => {
  });
  it('leaves validation errors which trim and defaults cannot fix', () => { const p = previewFixes('age\nxx', rules({ age: { trim: true, type: 'number' } })); expect(p.total).toBe(0); expect(p.result.total).toBe(1); });
  it('refuses malformed structure before fixes', () => { expect(() => previewFixes('id,name\nA', rules({ name: { default: 'X' } }))).toThrow('structure'); });
+});
+describe('defensive edge cases', () => {
+ it('parses UTF-8 BOM prefixed schema JSON cleanly', () => {
+  const schema = parseSchema('\uFEFF{"columns":{"id":{"required":true}}}');
+  expect(schema.columns.id).toEqual({ required: true });
+ });
+ it('rejects non-string inputs safely', () => {
+  expect(() => parseSchema(null as unknown as string)).toThrow('text');
+  expect(() => check(undefined as unknown as string, rules({}))).toThrow('text');
+ });
+ it('clamps NaN and negative values in count()', () => {
+  expect(count(Number.NaN, 'error')).toBe('0 errors');
+  expect(count(-3, 'error')).toBe('0 errors');
+  expect(count(1, 'error')).toBe('1 error');
+ });
 });

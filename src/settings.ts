@@ -10,7 +10,7 @@ export function normalizeSettings(saved: unknown): RuleSettings {
  if (saved && typeof saved === 'object' && 'ruleSets' in saved && saved.ruleSets && typeof saved.ruleSets === 'object') {
   for (const [name, text] of Object.entries(saved.ruleSets)) {
    if (typeof text !== 'string' || !name.trim()) continue;
-   try { parseSchema(text); ruleSets[name] = text; } catch { /* Drop invalid saved rules. */ }
+   try { parseSchema(text); ruleSets[name.trim()] = text; } catch { /* Drop invalid saved rules. */ }
   }
  }
  return { ruleSets };

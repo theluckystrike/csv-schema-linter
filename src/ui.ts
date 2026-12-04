@@ -57,6 +57,7 @@ export class ChooseModal extends Modal {
    try { await this.owner.runCheck(path); this.close(); } catch (e) { error.setText(e instanceof Error ? e.message : String(e)); } finally { b.setDisabled(false); }
   }));
  }
+ onClose(): void { this.contentEl.empty(); }
 }
 export class FixModal extends Modal {
  constructor(private owner: CsvSchemaLinterPlugin, private item: CheckedFile, private preview: Preview) { super(owner.app); }
@@ -69,6 +70,7 @@ export class FixModal extends Modal {
    b.setDisabled(true); await this.owner.safe(async () => { const file = await this.owner.writeFixed(this.item, this.preview); if (file) this.close(); }); b.setDisabled(false);
   }));
  }
+ onClose(): void { this.contentEl.empty(); }
 }
 export class BatchModal extends Modal {
  constructor(private owner: CsvSchemaLinterPlugin) { super(owner.app); }
@@ -86,4 +88,5 @@ export class BatchModal extends Modal {
    b.setDisabled(true); await this.owner.safe(async () => { await this.owner.runBatch([...chosen], name); if (this.owner.latest.length) this.close(); }); b.setDisabled(false);
   }));
  }
+ onClose(): void { this.contentEl.empty(); }
 }
