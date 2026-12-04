@@ -25,7 +25,24 @@ export class RuleSettingTab extends PluginSettingTab {
  productSettingDefinitions(): SettingDefinitionItem[] {
   return [
    { name: 'Local CSV checks', desc: 'Choose a CSV file with the command palette. Rules use the adjacent filename.csv.schema.json file. The input limit is 5 MiB. Results show up to 500 errors.' },
-   { name: 'Pro catalog value', visible: () => !this.owner.pro || proNoticeKind(this.owner.pro) === 'pitch', render: (setting: Setting) => { setting.settingEl.empty(); renderProValueCard(setting.settingEl, { pluginId: 'csv-schema-linter', surface: 'settings', detail: PRO_UI.proSummary }); } }, ...(this.owner.pro ? sponsorsSettingItems(this.owner.pro, PRO_UI) : []),
+   {
+    name: 'Pro catalog value',
+    visible: () => !this.owner.pro || proNoticeKind(this.owner.pro) === 'pitch',
+    render: (setting: Setting) => {
+     setting.settingEl.empty();
+     renderProValueCard(setting.settingEl, {
+      pluginId: 'csv-schema-linter',
+      surface: 'settings',
+      detail: PRO_UI.proSummary,
+      proFeatures: [
+       'Preview whitespace trimming and default value fixes before applying',
+       'Generate cleaned CSV copies without overwriting originals',
+       'Run batch checks across files with saved rule sets',
+      ],
+     });
+    },
+   },
+   ...(this.owner.pro ? sponsorsSettingItems(this.owner.pro, PRO_UI) : []),
    { name: 'Saved rule sets (Pro)', desc: `${Object.keys(this.owner.settings.ruleSets).length} rule sets saved on this vault. Save a rule set from the results view.` },
   ];
  }
